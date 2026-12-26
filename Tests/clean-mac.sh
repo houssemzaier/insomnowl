@@ -93,12 +93,19 @@ check 90 "the helper removed itself" "[ ! -e /Library/LaunchDaemons/$helper.plis
 check 5 "nothing runs any more" "! launchctl print system/$helper"
 check 5 "the Mac may sleep" "$asleep_allowed"
 
-echo "== what a person sees when macOS asks for the password"
+echo "== a copy downloaded by a browser, after Open Anyway, and macOS's own password window"
 sudo security authorizationdb write system.privilege.admin < /tmp/admin-right.plist 2> /dev/null
-open -n $from; sleep 3
-press
+download=~/Downloads/Insomnowl.app marked="xattr -r"
+cp -R $from $download
+find $download -exec xattr -w com.apple.quarantine "00c3;$(printf %x "$(date +%s)");Safari;" {} +
+check 1 "the download has its mark" "$marked $download | grep -q quarantine"
+from="/private/var/folders/.*/Insomnowl.app" # where macOS runs a download from
+(open $download &)
+check 10 "its window opens" "ui 'get name of window 1' | grep -q Insomnowl"
+sleep 1; press
+check 15 "the copy in Applications runs, without the mark" "pgrep -f ^$app/Contents/MacOS/Insomnowl && ! $marked $app | grep -q quarantine"
 sleep 6; picture 8-password
-check 1 "nothing is installed without it" "[ ! -e /Library/LaunchDaemons/$helper.plist ]"
+check 1 "nothing is installed without the password" "[ ! -e /Library/LaunchDaemons/$helper.plist ]"
 
 echo "== $failures wrong"
 exit $((failures > 0))

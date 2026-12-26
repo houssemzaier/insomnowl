@@ -20,7 +20,7 @@ clock, that keeps it awake: a long build, a download, or a coding agent you foll
 The owl near the clock pauses it or quits it. Its eyes are open while the Mac stays awake, closed when it may sleep.
 It needs macOS 13 or later, on Apple silicon or Intel, and speaks English and French.
 
-**If macOS says it could not verify the app:** click **Done**, then open System Settings > Privacy & Security and click
+**If macOS says it could not verify the app:** click **Done**, not Move to Trash, then open System Settings > Privacy & Security and click
 **Open Anyway**. It happens once per download, because the app is not signed with a paid Apple Developer account.
 
 **If the menu says that its helper does not answer:** open System Settings > General > Login Items & Extensions, allow
@@ -82,6 +82,6 @@ clean Macs, macOS 26 on Apple silicon and macOS 15 on Intel, pauses it, kills it
 | `Sources/Core` | the rules, the readings of the Mac, the install command: everything the tests cover |
 | `Sources/Helper` | the part that runs as root |
 | `Sources/Insomnowl` | the owl, its menu and its window |
-| `Resources` | the icon and the installer's background; `swift run Insomnowl --render <folder>` draws the pictures again |
+| `Resources` | the icon, the installer's window and its background; `swift run Insomnowl --render <folder>` draws the pictures again |
 
 [MIT license](LICENSE)
