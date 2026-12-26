@@ -8,8 +8,6 @@ public struct Helper {
     public static let program = "/Library/PrivilegedHelperTools/\(label)"
     public static let job = "/Library/LaunchDaemons/\(label).plist"
     public static let log = "/var/log/insomnowl.log"
-    /// The shell script this app grew out of. It turns the same switch, so the two would fight.
-    private static let older = "iris-hub.lid-awake.daemon"
 
     /// The app it works for: once this app is deleted, the helper removes itself.
     private let app: String
@@ -48,11 +46,9 @@ public struct Helper {
         echo '\(hash)  \(Self.program).new' | env -i PATH="$PATH" shasum -a 256 -c - > /dev/null
         chmod 755 \(Self.program).new
         stopped=yes
-        for label in \(Self.older) \(Self.label); do
-          launchctl bootout system/$label 2> /dev/null || true
-          for i in $(seq 50); do launchctl print system/$label > /dev/null 2>&1 || break; sleep 0.2; done
-          rm -f /Library/LaunchDaemons/$label.plist
-        done
+        launchctl bootout system/\(Self.label) 2> /dev/null || true
+        for i in $(seq 50); do launchctl print system/\(Self.label) > /dev/null 2>&1 || break; sleep 0.2; done
+        rm -f \(Self.job)
         mv -f \(Self.program).new \(Self.program)
         echo \(job.base64EncodedString()) | base64 -D > \(Self.job)
         chown root:wheel \(Self.job)
