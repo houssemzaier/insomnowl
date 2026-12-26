@@ -1,5 +1,4 @@
 import AppKit
-import Carbon
 import Core
 import ServiceManagement
 import SwiftUI
@@ -14,6 +13,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
     private var owl: NSStatusItem?
     private var termination: DispatchSourceSignal?
     private var activity: NSObjectProtocol?
+    private var sessionEnds = false
 
     private let welcome = Welcome()
     private lazy var window: NSWindow = {
@@ -50,6 +50,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         termination?.setEventHandler { NSApp.terminate(nil) }
         termination?.resume()
 
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(willPowerOff),
+                                                          name: NSWorkspace.willPowerOffNotification, object: nil)
+
         welcome.act = { [weak self] in self?.act() }
         welcome.paused = paused
         // The copy in Applications goes on where the one in the disk image stopped, without another click.
@@ -68,9 +71,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
 
     func applicationWillTerminate(_ notification: Notification) {
         // At a logout or a restart macOS quits every app first: asking for sleep now would stop a closed Mac halfway.
-        let quitReason = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))
-        if request.pid == getpid(), quitReason == nil { request.pid = 0 }
+        if request.pid == getpid(), !sessionEnds { request.pid = 0 }
     }
+
+    @objc private func willPowerOff() { sessionEnds = true }
 
     /// Opened again while it runs: show where it lives.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

@@ -91,10 +91,14 @@ echo "== install again over it, as for an update"
 from=/Volumes/Insomnowl/Insomnowl.app
 open -n $from
 check 10 "the installer's window opens" "ui 'get name of window 1' | grep -q Insomnowl"
-sleep 1; press
+sleep 1
+allowed=$(grep -c "may sleep" /var/log/insomnowl.log)
+notifyutil -p io.github.houssemzaier.insomnowl.request # the helper looks now, and not again for ten seconds
+press
 check 15 "the older one is in the Trash" "ls ~/.Trash | grep -q Insomnowl"
 check 15 "the new one runs" "pgrep -f ^$app/Contents/MacOS/Insomnowl"
 check 10 "and the Mac stays awake" "$awake"
+check 1 "without a moment when it may sleep" "[ \$(grep -c 'may sleep' /var/log/insomnowl.log) = $allowed ]"
 check 1 "it still opens at login" "$opens_at_login"
 picture 9-updated
 
