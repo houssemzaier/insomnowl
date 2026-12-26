@@ -18,7 +18,7 @@ A MacBook falls asleep a few seconds after its lid closes, and everything it was
 
 ## Install
 
-<img src="docs/installer.png" width="690" alt="The installer: double-click the owl, or drag it onto Applications">
+<img src="docs/installer.png" width="730" alt="The installer: double-click the owl, or drag it onto Applications">
 
 1. Open `Insomnowl.dmg` and double-click the owl.
 2. Click **Install**, then type your Mac's password. macOS asks for it in its own window, once: the app never sees it.
