@@ -152,7 +152,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         menu.removeAllItems()
         menu.addItem(withTitle: status(mac, reason), action: nil, keyEquivalent: "")
         if let lastClosure { menu.addItem(withTitle: lastClosure.text(), action: nil, keyEquivalent: "") }
-        if reason == nil, !mac.sleepDisabled { add(t("Repair…", "Réparer…"), #selector(repair), to: menu) }
+        if helperIsSilent(mac, reason) { add(t("Repair…", "Réparer…"), #selector(repair), to: menu) }
         menu.addItem(.separator())
         add(t("Keep Working with the Lid Closed", "Continuer capot fermé"), #selector(togglePause), to: menu, on: !paused)
         add(t("Open at Login", "Ouvrir à la connexion"), #selector(toggleLogin), to: menu,

@@ -7,7 +7,11 @@ Close the lid, your Mac keeps working. No external screen, no keyboard, no charg
 A MacBook normally falls asleep a few seconds after its lid closes. Insomnowl is a small owl in the menu bar, near the
 clock, that keeps it awake: a long build, a download, or a coding agent you follow from your phone goes on.
 
+<img src="docs/menu.png" width="342" alt="The owl's menu near the clock: Awake, even with the lid closed">
+
 ## Install
+
+<img src="docs/installer.png" width="690" alt="The installer: double-click the owl, or drag it onto Applications">
 
 1. Open `Insomnowl.dmg` and double-click the owl.
 2. Click **Install**, then type your Mac's password when macOS asks. It asks once.
@@ -18,6 +22,9 @@ It needs macOS 13 or later, on Apple silicon or Intel, and speaks English and Fr
 
 **If macOS says it could not verify the app:** click **Done**, then open System Settings > Privacy & Security and click
 **Open Anyway**. It happens once per download, because the app is not signed with a paid Apple Developer account.
+
+**If the menu says that its helper does not answer:** open System Settings > General > Login Items & Extensions, allow
+Insomnowl in the background, then choose **Repair…** in the menu.
 
 ## When it lets the Mac sleep
 

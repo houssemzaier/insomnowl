@@ -91,6 +91,9 @@ final class TextsTests: XCTestCase {
     func testTheMenuSaysWhatTheKernelReallyDoes() {
         var mac = Reading()
         XCTAssertEqual(status(mac, nil), "Its helper does not answer")
+        mac.onCharger = false
+        mac.online = false
+        XCTAssertEqual(status(mac, nil), "No network for 5 minutes: this Mac may sleep", "the helper counted before the app")
         mac.sleepDisabled = true
         XCTAssertEqual(status(mac, nil), "Awake, even with the lid closed")
         XCTAssertEqual(status(mac, .battery(30)), "Battery at 30%: this Mac may sleep")

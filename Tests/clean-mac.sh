@@ -23,10 +23,11 @@ must() { check "$@" || { picture stopped-here; echo "== stopped: the rest depend
 awake="pmset -g | grep -qE 'SleepDisabled[[:space:]]+1'"
 asleep_allowed="! $awake"
 picture() { screencapture -x "$pictures/$1.png" 2>&1 | head -2; }
-ui() { osascript -e "tell application \"System Events\" to tell process \"Insomnowl\" to $1" 2>&1; }
+from=/Volumes/Insomnowl/Insomnowl.app # the app that ui, press and menu talk to: during an update, two of them run
+ui() { osascript -e "tell application \"System Events\" to tell (first process whose unix id is $(pgrep -f "^$from/")) to $1" 2>&1; }
 press() { # the blue button of the window, by its key
-  osascript -e 'tell application "System Events" to set frontmost of process "Insomnowl" to true' \
-    -e 'tell application "System Events" to key code 36' 2>&1
+  ui 'set frontmost to true'
+  osascript -e 'tell application "System Events" to key code 36' 2>&1
 }
 menu() { # menu <picture> [<item to click>]: opens the owl's menu, takes a picture, clicks the item or closes the menu
   (ui 'click menu bar item 1 of menu bar 1' > /dev/null &)
@@ -47,7 +48,7 @@ must 1 "this Mac may sleep before" "$asleep_allowed"
 echo "== double-click on the owl, then Install"
 sudo security authorizationdb read system.privilege.admin > /tmp/admin-right.plist 2> /dev/null
 sudo security authorizationdb write system.privilege.admin allow 2> /dev/null
-open /Volumes/Insomnowl/Insomnowl.app
+open $from
 check 10 "its window opens" "ui 'get name of window 1' | grep -q Insomnowl"
 sleep 1; picture 2-install
 press
@@ -56,6 +57,7 @@ must 20 "the copy runs" "pgrep -f ^$app/Contents/MacOS/Insomnowl"
 must 20 "the helper runs, as root" "ps -axo user,command | grep -q '^root .*$helper'"
 must 5 "the Mac stays awake" "$awake"
 sleep 2; picture 3-installed
+from=$app
 press
 
 echo "== the owl near the clock"
@@ -74,7 +76,8 @@ open $app; check 5 "opened again: awake" "$awake"
 sudo launchctl kickstart -k system/$helper; sleep 2; check 5 "the helper restarts and remembers" "$awake"
 
 echo "== install again over it, as for an update"
-open -n /Volumes/Insomnowl/Insomnowl.app
+from=/Volumes/Insomnowl/Insomnowl.app
+open -n $from
 check 10 "the installer's window opens" "ui 'get name of window 1' | grep -q Insomnowl"
 sleep 1; press
 check 15 "the older one is in the Trash" "ls ~/.Trash | grep -q Insomnowl"
@@ -92,7 +95,7 @@ check 5 "the Mac may sleep" "$asleep_allowed"
 
 echo "== what a person sees when macOS asks for the password"
 sudo security authorizationdb write system.privilege.admin < /tmp/admin-right.plist 2> /dev/null
-open -n /Volumes/Insomnowl/Insomnowl.app; sleep 3
+open -n $from; sleep 3
 press
 sleep 6; picture 8-password
 check 1 "nothing is installed without it" "[ ! -e /Library/LaunchDaemons/$helper.plist ]"
