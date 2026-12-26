@@ -23,6 +23,9 @@ It needs macOS 13 or later, on Apple silicon or Intel, and speaks English and Fr
 **If macOS says it could not verify the app:** click **Done**, not Move to Trash, then open System Settings > Privacy & Security and click
 **Open Anyway**. It happens once per download, because the app is not signed with a paid Apple Developer account.
 
+**The password window of macOS 27** asks to "allow administrator access for Insomnowl" and adds that Apple could not verify
+the app, for the same reason. Its button is **Allow Access**.
+
 **If the menu says that its helper does not answer:** open System Settings > General > Login Items & Extensions, allow
 Insomnowl in the background, then choose **Repair…** in the menu.
 
@@ -73,8 +76,8 @@ swift test
 scripts/build.sh
 ```
 
-The second one writes `dist/Insomnowl.dmg`. On GitHub, the `Build and install` workflow then installs that file on two
-clean Macs, macOS 26 on Apple silicon and macOS 15 on Intel, pauses it, kills it, updates it and deletes it
+The second one writes `dist/Insomnowl.dmg`. On GitHub, the `Build and install` workflow then installs that file on three
+clean Macs, macOS 27 and 26 on Apple silicon and macOS 15 on Intel, pauses it, kills it, updates it and deletes it
 (`Tests/clean-mac.sh`). A pushed tag such as `v1.0.0` publishes the installer in the releases.
 
 | Folder | What is in it |

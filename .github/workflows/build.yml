@@ -1,6 +1,6 @@
 name: Build and install
 
-# Builds the installer, then installs it for real on two Macs that never saw it. A tag such as v1.0.0 also publishes it.
+# Builds the installer, then installs it for real on three Macs that never saw it. A tag such as v1.0.0 also publishes it.
 on:
   pull_request:
   workflow_dispatch:
@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26, macos-15-intel]
+        mac: [xcode-27, macos-26, macos-15-intel] # xcode-27 is GitHub's name for macOS 27
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 10
     steps:
