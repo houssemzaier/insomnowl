@@ -15,10 +15,11 @@ struct Render {
         _ = NSApplication.shared
         for language in ["en", "fr"] {
             french = language == "fr"
-            for (name, stage) in [("install", Welcome.Stage.install), ("activate", .activate), ("working", .working), ("done", .done),
+            for (name, stage) in [("install", Welcome.Stage.install), ("activate", .activate), ("working", .working), ("done", .done), ("paused", .done),
                                   ("failed", .failed("launchctl: Bootstrap failed: 5: Input/output error"))] {
                 let model = Welcome()
                 model.stage = stage
+                model.paused = name == "paused"
                 for look in [NSAppearance.Name.aqua, .darkAqua] {
                     try write(WelcomeView(model: model, icon: icon).background(Color(nsColor: .windowBackgroundColor)), look,
                               "window-\(name)-\(language)\(look == .aqua ? "" : "-dark")")
@@ -26,11 +27,12 @@ struct Render {
             }
         }
         try write(MenuBarOwls(), .aqua, "owls")
-        try write(InstallerBackground(), .aqua, "dmg-background@2x")
-        try write(InstallerBackground(), .aqua, "dmg-background", scale: 1)
+        try write(InstallerBackground(), .aqua, "dmg-background@2x", opaque: true)
+        try write(InstallerBackground(), .aqua, "dmg-background", scale: 1, opaque: true)
     }
 
-    private func write(_ view: some View, _ look: NSAppearance.Name, _ name: String, scale: CGFloat = 2) throws {
+    private func write(_ view: some View, _ look: NSAppearance.Name, _ name: String, scale: CGFloat = 2,
+                       opaque: Bool = false) throws {
         let host = NSHostingView(rootView: view)
         host.appearance = NSAppearance(named: look)
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
@@ -38,8 +40,8 @@ struct Render {
         host.layoutSubtreeIfNeeded()
         let size = host.bounds.size
         guard let picture = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
-                                             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                                             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+                                             bitsPerSample: 8, samplesPerPixel: opaque ? 3 : 4, hasAlpha: !opaque, isPlanar: false,
+                                             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32) else { return }
         picture.size = size
         host.cacheDisplay(in: host.bounds, to: picture)
         try picture.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent(name + ".png"))

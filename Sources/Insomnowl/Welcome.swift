@@ -9,6 +9,7 @@ final class Welcome: ObservableObject {
     }
 
     @Published var stage = Stage.install
+    @Published var paused = false
     var act: () -> Void = {}
 }
 
@@ -20,7 +21,6 @@ struct WelcomeView: View {
         VStack(spacing: 0) {
             Image(nsImage: icon).resizable().frame(width: 128, height: 128)
             Text("Insomnowl").font(.system(size: 28, weight: .bold)).padding(.top, 4)
-                .help(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
             Text(t("Close the lid, your Mac keeps working.", "Fermez le capot, votre Mac continue de travailler."))
                 .font(.title3).foregroundStyle(.secondary).padding(.top, 2)
 
@@ -40,7 +40,7 @@ struct WelcomeView: View {
         }
         .multilineTextAlignment(.center)
         .padding(EdgeInsets(top: 30, leading: 32, bottom: 26, trailing: 32))
-        .frame(width: 440, height: 480)
+        .frame(width: 440, height: 500)
     }
 
     private func rule(_ symbol: String, _ color: Color, _ text: String) -> some View {
@@ -64,14 +64,18 @@ struct WelcomeView: View {
             note(t("Installing…", "Installation…")).padding(.bottom, 14)
         case .done:
             HStack(spacing: 6) {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                Text(t("Installed and on", "Installé et actif")).fontWeight(.semibold)
+                Image(systemName: model.paused ? "pause.circle.fill" : "checkmark.circle.fill")
+                    .foregroundStyle(model.paused ? .orange : .green)
+                Text(model.paused ? t("Paused", "En pause") : t("Installed and on", "Installé et actif")).fontWeight(.semibold)
             }
             HStack(alignment: .bottom, spacing: 8) {
-                note(t("Pause it or quit it here, near the clock:", "Pour le mettre en pause ou le quitter, près de l’heure :"))
-                Image(nsImage: Owl.image(awake: true)).renderingMode(.template)
+                note(t("Pause it or quit it with this owl, near the clock:",
+                       "Pour la pause ou pour quitter, cette chouette près de l’heure :"))
+                Image(nsImage: Owl.image(awake: !model.paused)).renderingMode(.template)
             }
             button("OK").padding(.top, 14)
+            Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")")
+                .font(.caption).foregroundStyle(.tertiary).padding(.top, 8)
         case .failed(let reason):
             Text(reason).font(.callout).foregroundStyle(.red).lineLimit(4).textSelection(.enabled)
             button(t("Try Again", "Réessayer")).padding(.top, 10)

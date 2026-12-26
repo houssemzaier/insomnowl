@@ -29,7 +29,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
 
     private var paused: Bool {
         get { UserDefaults.standard.bool(forKey: "paused") }
-        set { UserDefaults.standard.set(newValue, forKey: "paused") }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "paused")
+            welcome.paused = newValue
+        }
     }
 
     private var lastClosure: Closure? {
@@ -47,6 +50,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         termination?.resume()
 
         welcome.act = { [weak self] in self?.act() }
+        welcome.paused = paused
         // The copy in Applications goes on where the one in the disk image stopped, without another click.
         let go = CommandLine.arguments.contains("--go")
         if !Installer.isInPlace {
