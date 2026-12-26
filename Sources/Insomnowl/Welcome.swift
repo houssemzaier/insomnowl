@@ -54,7 +54,7 @@ struct WelcomeView: View {
         switch model.stage {
         case .install:
             button(t("Install", "Installer"))
-            note(t("Copies the owl to Applications. ", "Copie la chouette dans Applications. ") + password)
+            note(t("Copies the owl to Applications. ", "Copie le hibou dans Applications. ") + password)
         case .activate:
             button(t("Turn On", "Activer"))
             note(password)
@@ -69,7 +69,7 @@ struct WelcomeView: View {
             }
             HStack(alignment: .bottom, spacing: 8) {
                 note(t("Pause it or quit it with this owl, near the clock:",
-                       "Pour la pause ou pour quitter, cette chouette près de l’heure :"))
+                       "Pour la pause ou pour quitter, ce hibou près de l’heure :"))
                 Image(nsImage: Owl.image(awake: !model.paused)).renderingMode(.template)
             }
             button("OK").padding(.top, 14)
