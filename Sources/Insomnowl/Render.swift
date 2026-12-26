@@ -67,7 +67,7 @@ private struct MenuBarOwls: View {
 }
 
 /// The window of the .dmg, 920 x 436 because Finder on macOS 27 opens every disk image at that size. The two icons go
-/// on either side of the arrow: scripts/dmg.py places them.
+/// on either side of the arrow: Resources/dmg-layout.DS_Store places them.
 private struct InstallerBackground: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
