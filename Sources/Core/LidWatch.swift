@@ -15,7 +15,7 @@ public struct Closure: Codable, Equatable {
     }
 }
 
-/// The same moment on macOS's two clocks. Only `total` runs while the Mac sleeps, so their gap is the time asleep.
+/// The same moment on macOS's two clocks. Only `total` runs while the Mac sleeps.
 public struct Clocks {
     public var date: Date
     public var total: TimeInterval
@@ -26,6 +26,8 @@ public struct Clocks {
         self.total = total
         self.awake = awake
     }
+
+    public var asleep: TimeInterval { total - awake }
 
     public static var now: Clocks {
         Clocks(date: Date(), total: TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9,
@@ -48,6 +50,6 @@ public struct LidWatch {
         closed = nil
         let total = now.total - start.total
         return Closure(at: start.date, seconds: Int(total), onBattery: onBattery,
-                       secondsAsleep: Int(total - (now.awake - start.awake)))
+                       secondsAsleep: Int(now.asleep - start.asleep))
     }
 }

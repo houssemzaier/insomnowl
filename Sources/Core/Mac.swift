@@ -16,7 +16,9 @@ public enum Mac {
             mac.charge = charge(power) ?? 0
         }
         mac.lidClosed = kernel("AppleClamshellState")
+        mac.lidCausesSleep = kernel("AppleClamshellCausesSleep")
         mac.sleepDisabled = kernel("SleepDisabled")
+        mac.timeAsleep = Clocks.now.asleep
         mac.heat = heat
         mac.online = ["IPv4", "IPv6"].contains {
             SCDynamicStoreCopyValue(nil, "State:/Network/Global/\($0)" as CFString) != nil

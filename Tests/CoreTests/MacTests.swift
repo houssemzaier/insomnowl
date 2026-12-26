@@ -20,6 +20,7 @@ final class MacTests: XCTestCase {
         XCTAssertEqual(mac.onCharger, try run("pmset -g ps").contains("'AC Power'"))
         XCTAssertEqual(mac.sleepDisabled, try run("pmset -g | awk '/SleepDisabled/ {print $2}'") == "1")
         XCTAssertEqual(mac.lidClosed, try run("ioreg -r -k AppleClamshellState -d 1").contains("\"AppleClamshellState\" = Yes"))
+        XCTAssertEqual(mac.lidCausesSleep, try run("ioreg -r -k AppleClamshellState -d 1").contains("\"AppleClamshellCausesSleep\" = Yes"))
         XCTAssertEqual("\(mac.heat)", try run("notifyutil -g com.apple.system.thermalpressurelevel | awk '{print $2}'"))
         XCTAssertEqual(mac.online, try run("route -n get default 2>/dev/null; route -n get -inet6 default 2>/dev/null").contains("interface:"))
         let charge = try run("pmset -g batt | sed -n 's/.*[^0-9]\\([0-9]*\\)%.*/\\1/p' | head -1")

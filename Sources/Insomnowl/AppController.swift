@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 import Core
 import ServiceManagement
 import SwiftUI
@@ -66,7 +67,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        if owl != nil { request.pid = 0 }
+        // At a logout or a restart macOS quits every app first: asking for sleep now would stop a closed Mac halfway.
+        let quitReason = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))
+        if request.pid == getpid(), quitReason == nil { request.pid = 0 }
     }
 
     /// Opened again while it runs: show where it lives.
@@ -103,6 +106,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
     }
 
     private func activate() throws {
+        request.pid = getpid() // The new helper reads it as soon as it starts.
         try Installer.runAsAdministrator(helper.installCommand())
         try? SMAppService.mainApp.register()
         paused = false

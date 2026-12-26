@@ -94,10 +94,11 @@ final class RulesTests: XCTestCase {
 }
 
 final class SwitchTests: XCTestCase {
-    private func mac(disabled: Bool, closed: Bool = false) -> Reading {
+    private func mac(disabled: Bool, closed: Bool = false, timeAsleep: TimeInterval = 0) -> Reading {
         var mac = Reading()
         mac.sleepDisabled = disabled
         mac.lidClosed = closed
+        mac.timeAsleep = timeAsleep
         return mac
     }
 
@@ -107,11 +108,39 @@ final class SwitchTests: XCTestCase {
         XCTAssertEqual(control.steps(mac(disabled: true), nil), [])
     }
 
-    func testAClosedLidSleepsAtOnce() {
+    func testAClosedLidIsAskedToSleepUntilItDoes() {
         var control = Switch()
-        _ = control.steps(mac(disabled: true), nil)
-        XCTAssertEqual(control.steps(mac(disabled: true, closed: true), .battery(30)), [.allowSleep, .sleepNow])
-        XCTAssertEqual(control.steps(mac(disabled: false, closed: true), .battery(30)), [])
+        _ = control.steps(mac(disabled: true, timeAsleep: 900), nil)
+        XCTAssertEqual(control.steps(mac(disabled: true, closed: true, timeAsleep: 900), .battery(30)), [.allowSleep, .sleepNow])
+        XCTAssertEqual(control.steps(mac(disabled: false, closed: true, timeAsleep: 900), .asleep), [.sleepNow], "refused once")
+        XCTAssertTrue(control.isSleepDue)
+        XCTAssertEqual(control.steps(mac(disabled: false, closed: true, timeAsleep: 960), .asleep), [], "it slept a minute")
+        XCTAssertFalse(control.isSleepDue)
+        XCTAssertEqual(control.steps(mac(disabled: false, closed: true, timeAsleep: 960), .asleep), [], "macOS wakes it as it likes")
+    }
+
+    func testNoSleepIsDueOnceTheLidIsOpen() {
+        var control = Switch()
+        XCTAssertEqual(control.steps(mac(disabled: true, closed: true), .off), [.allowSleep, .sleepNow])
+        XCTAssertEqual(control.steps(mac(disabled: false), .off), [])
+        XCTAssertEqual(control.steps(mac(disabled: false, closed: true), .off), [], "closed again: macOS puts it to sleep")
+    }
+
+    func testPausedAtADeskWithAnExternalScreenItStaysAwakeAsMacOSWould() {
+        var control = Switch(), desk = mac(disabled: true, closed: true)
+        desk.lidCausesSleep = false
+        _ = control.steps(desk, nil)
+        XCTAssertEqual(control.steps(desk, .off), [.allowSleep])
+        desk.sleepDisabled = false
+        XCTAssertEqual(control.steps(desk, .off), [])
+    }
+
+    func testAskedToSleepThenOnAgain() {
+        var control = Switch()
+        XCTAssertEqual(control.steps(mac(disabled: true, closed: true), .off), [.allowSleep, .sleepNow])
+        XCTAssertEqual(control.steps(mac(disabled: false, closed: true), nil), [.keepAwake])
+        XCTAssertFalse(control.isSleepDue)
+        XCTAssertEqual(control.steps(mac(disabled: true, closed: true), nil), [])
     }
 
     func testTriesAgainUntilTheSwitchIsReallyOff() {
@@ -131,6 +160,8 @@ final class SwitchTests: XCTestCase {
         var control = Switch()
         XCTAssertEqual(control.steps(mac(disabled: false), .off), [])
         XCTAssertEqual(control.steps(mac(disabled: true), .off), [], "someone else turned it on")
+        XCTAssertEqual(control.steps(mac(disabled: true, closed: true), .off), [])
+        XCTAssertFalse(control.ours, "a helper that ends leaves it on too")
         XCTAssertEqual(control.steps(mac(disabled: true), nil), [])
         XCTAssertEqual(control.steps(mac(disabled: true), .off), [.allowSleep], "ours since the app asked for it")
     }

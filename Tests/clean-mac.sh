@@ -66,14 +66,26 @@ menu 5-menu "Keep Working with the Lid Closed"
 check 5 "paused: the Mac may sleep" "$asleep_allowed"
 menu 6-paused "Keep Working with the Lid Closed"
 check 5 "on again: awake" "$awake"
-check 5 "it opens at login" "sudo sfltool dumpbtm | grep -A12 'Name: Insomnowl' | grep -q 'enabled, allowed'"
+opens_at_login="sudo sfltool dumpbtm | grep -A12 'Name: Insomnowl' | grep -q 'enabled, allowed'"
+check 5 "it opens at login" "$opens_at_login"
 
 echo "== quit, crash, restart of the helper"
-killall Insomnowl; check 5 "quit: the Mac may sleep" "$asleep_allowed"
+menu 7-quit "Quit Insomnowl"
+check 5 "quit from the menu: the Mac may sleep" "$asleep_allowed"
+check 5 "and the owl is gone" "! pgrep -f ^$app/Contents/MacOS/Insomnowl"
+open $app; check 5 "opened again: awake" "$awake"
+killall Insomnowl; check 5 "ended from a terminal: the Mac may sleep" "$asleep_allowed"
 open $app; check 5 "opened again: awake" "$awake"
 killall -9 Insomnowl; check 15 "killed with the lid open: the Mac may sleep" "$asleep_allowed"
 open $app; check 5 "opened again: awake" "$awake"
 sudo launchctl kickstart -k system/$helper; sleep 2; check 5 "the helper restarts and remembers" "$awake"
+
+echo "== the helper is stopped for good, as when it is switched off in System Settings"
+sudo launchctl bootout system/$helper
+check 5 "the Mac may sleep" "$asleep_allowed"
+menu 8-repair "Repair…"
+check 20 "repaired from the menu: awake" "$awake"
+press
 
 echo "== install again over it, as for an update"
 from=/Volumes/Insomnowl/Insomnowl.app
@@ -83,7 +95,8 @@ sleep 1; press
 check 15 "the older one is in the Trash" "ls ~/.Trash | grep -q Insomnowl"
 check 15 "the new one runs" "pgrep -f ^$app/Contents/MacOS/Insomnowl"
 check 10 "and the Mac stays awake" "$awake"
-sleep 1; picture 7-updated
+check 1 "it still opens at login" "$opens_at_login"
+picture 9-updated
 
 echo "== the log"; cat /var/log/insomnowl.log
 
@@ -104,7 +117,7 @@ from="/private/var/folders/.*/Insomnowl.app" # where macOS runs a download from
 check 10 "its window opens" "ui 'get name of window 1' | grep -q Insomnowl"
 sleep 1; press
 check 15 "the copy in Applications runs, without the mark" "pgrep -f ^$app/Contents/MacOS/Insomnowl && ! $marked $app | grep -q quarantine"
-sleep 6; picture 8-password
+sleep 6; picture 10-password
 check 1 "nothing is installed without the password" "[ ! -e /Library/LaunchDaemons/$helper.plist ]"
 
 echo "== $failures wrong"

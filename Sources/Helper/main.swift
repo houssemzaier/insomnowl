@@ -45,16 +45,33 @@ func tick() {
         }
     }
     if deleted { removeItself() }
+    // Once asleep in a bag, it wakes for good only when the lid opens, which may last a few seconds.
+    timer.schedule(deadline: .now() + (reason == .asleep && !control.isSleepDue ? 2 : 10), leeway: .seconds(1))
 }
 
 func removeItself() {
     for file in [Helper.job, Helper.program, Helper.log] { try? FileManager.default.removeItem(atPath: file) }
-    run("/bin/launchctl", "bootout", "system/\(Helper.label)") // ends this process
+    // launchd answers with the signal below: waiting here for the end of launchctl would hold it back.
+    _ = try? Process.run(URL(fileURLWithPath: "/bin/launchctl"), arguments: ["bootout", "system/\(Helper.label)"])
 }
 
-let request = Request { tick() }
+/// launchd stops the helper when it is replaced, switched off in System Settings, or when the Mac shuts down. macOS keeps
+/// the switch even through a restart, so without this the Mac could never sleep again.
+func end() {
+    if control.ours, Mac.read(app: .off).sleepDisabled {
+        say("may sleep: the helper was stopped")
+        run("/usr/bin/pmset", "-a", "disablesleep", "0")
+    }
+    exit(0)
+}
+
 let timer = DispatchSource.makeTimerSource(queue: .main)
-timer.schedule(deadline: .now(), repeating: 10, leeway: .seconds(1))
 timer.setEventHandler { tick() }
+let request = Request { tick() }
+signal(SIGTERM, SIG_IGN)
+let termination = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+termination.setEventHandler { end() }
+termination.resume()
+tick()
 timer.resume()
 dispatchMain()

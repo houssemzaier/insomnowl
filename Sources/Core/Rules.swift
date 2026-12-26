@@ -5,11 +5,15 @@ public struct Reading: Equatable {
     public var onCharger = true
     public var charge = 100
     public var lidClosed = false
+    /// False with an external screen on the charger: macOS alone then stays awake under the closed lid.
+    public var lidCausesSleep = true
     /// macOS's thermal pressure: 0 nominal, 1 moderate, 2 heavy, 3 trapping, 4 sleeping.
     public var heat = 0
     public var online = true
     /// The kernel's own switch, `pmset disablesleep`: while it is on, no sleep at all, lid closed or not.
     public var sleepDisabled = false
+    /// Seconds spent asleep since this Mac started.
+    public var timeAsleep: TimeInterval = 0
     public var app = AppState.on
 
     public init() {}
@@ -67,18 +71,26 @@ public enum Step: Equatable {
 /// Turns the kernel's switch on and off, and leaves it alone when another tool turned it on.
 public struct Switch {
     /// True at first: a helper that was killed may have left the switch on.
-    private var ours = true
+    public private(set) var ours = true
+    /// `timeAsleep` when the closed lid was refused its sleep, until that sleep comes.
+    private var due: TimeInterval?
 
     public init() {}
 
     public mutating func steps(_ mac: Reading, _ reason: Reason?) -> [Step] {
         if reason == nil {
             ours = true
+            due = nil
             return mac.sleepDisabled ? [] : [.keepAwake]
         }
         if !mac.sleepDisabled { ours = false }
-        guard ours else { return [] }
-        // Giving the switch back does not close a lid again: ask for the sleep that the closed lid was refused.
-        return mac.lidClosed ? [.allowSleep, .sleepNow] : [.allowSleep]
+        guard ours || !mac.sleepDisabled else { return [] }
+        // Giving the switch back does not close a lid again: ask for the sleep that the closed lid was refused. The kernel
+        // may say no, for a moment after the switch at least, so ask until this Mac has slept.
+        if ours { due = mac.timeAsleep }
+        if let before = due, !mac.lidClosed || mac.timeAsleep > before + 1 { due = nil }
+        return (ours ? [.allowSleep] : []) + (isSleepDue && mac.lidCausesSleep ? [.sleepNow] : [])
     }
+
+    public var isSleepDue: Bool { due != nil }
 }

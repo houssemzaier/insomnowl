@@ -54,11 +54,10 @@ struct WelcomeView: View {
         switch model.stage {
         case .install:
             button(t("Install", "Installer"))
-            note(t("Copies the owl to Applications. macOS then asks for your password, once.",
-                   "Copie la chouette dans Applications. macOS demande ensuite votre mot de passe, une seule fois."))
+            note(t("Copies the owl to Applications. ", "Copie la chouette dans Applications. ") + password)
         case .activate:
             button(t("Turn On", "Activer"))
-            note(t("macOS asks for your password, once.", "macOS demande votre mot de passe, une seule fois."))
+            note(password)
         case .working:
             ProgressView().controlSize(.small)
             note(t("Installing…", "Installation…")).padding(.bottom, 14)
@@ -80,6 +79,16 @@ struct WelcomeView: View {
             Text(reason).font(.callout).foregroundStyle(.red).lineLimit(4).textSelection(.enabled)
             button(t("Try Again", "Réessayer")).padding(.top, 10)
         }
+    }
+
+    /// The password window of macOS 27 replaces the app's own explanation with a warning, so it is announced here.
+    private var password: String {
+        guard #available(macOS 27, *) else {
+            return t("macOS asks for your password, once.", "macOS demande votre mot de passe, une seule fois.")
+        }
+        return t("macOS asks for your password, once, and warns that Apple could not verify this app: it has no paid signature.",
+                 "macOS demande votre mot de passe, une seule fois, et prévient qu’Apple n’a pas pu vérifier cette app : elle n’a pas "
+                     + "de signature payante.")
     }
 
     private func button(_ title: String) -> some View {

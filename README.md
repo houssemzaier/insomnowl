@@ -50,7 +50,8 @@ The kernel has one switch that refuses every sleep, `pmset disablesleep`, and on
   then turns the switch on or off. That same switch blocks macOS's own emergency sleep, so the helper gives it back when
   the Mac heats up.
 
-If the app crashes under a closed lid, the work goes on until the lid opens. Insomnowl connects to nothing and collects
+If the app crashes under a closed lid, the work goes on until the lid opens. If the helper is stopped, for example in
+System Settings, it gives sleep back first. Insomnowl connects to nothing and collects
 nothing. `/var/log/insomnowl.log` says when the switch changed and why.
 
 To read what runs with your password before you give it:
@@ -77,7 +78,7 @@ scripts/build.sh
 ```
 
 The second one writes `dist/Insomnowl.dmg`. On GitHub, the `Build and install` workflow then installs that file on three
-clean Macs, macOS 27 and 26 on Apple silicon and macOS 15 on Intel, pauses it, kills it, updates it and deletes it
+clean Macs, macOS 27 and 26 on Apple silicon and macOS 15 on Intel, pauses it, kills it, repairs it, updates it and deletes it
 (`Tests/clean-mac.sh`). A pushed tag such as `v1.0.0` publishes the installer in the releases.
 
 | Folder | What is in it |

@@ -38,18 +38,19 @@ final class HelperTests: XCTestCase {
         XCTAssertEqual(try shell(["-c", "cat " + Helper.quoted(app + "/Contents/Helpers/insomnowl-helper")]).out, "a helper")
     }
 
-    /// The same command in a folder that stands for the disk, with `install`, `chown` and `launchctl` that need no rights.
-    private func rehearse(tamper: Bool = false) throws -> (status: Int32, out: String, disk: URL) {
+    /// The same command in a folder that stands for the disk, with tools that need no rights and change nothing here.
+    private func rehearse(tamper: Bool = false, failing: String = "-") throws -> (status: Int32, out: String, disk: URL) {
         let disk = folder.appendingPathComponent("disk"), tools = folder.appendingPathComponent("tools")
         for path in ["Library/LaunchDaemons", "Library/PrivilegedHelperTools"] {
             try FileManager.default.createDirectory(at: disk.appendingPathComponent(path), withIntermediateDirectories: true)
         }
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         let fakes = [
-            // install -d …, or install -m 755 -o root -g wheel <from> <to>
+            // install -d …, or install -m 700 -o root -g wheel <from> <to>
             "install": "[ \"$1\" = -d ] || { cp \"$7\" \"$8\"; \(tamper ? "echo more >> \"$8\"" : ":"); }",
             "chown": ":",
-            "launchctl": "echo \"$1 $2 $3\" >> \(Helper.quoted(disk.path))/launchctl; [ \"$1\" != print ]",
+            "launchctl": "echo \"$1 $2 $3\" >> \(Helper.quoted(disk.path))/launchctl; [ \"$1\" != print ] && [ \"$1\" != \(failing) ]",
+            "pmset": "echo \"$*\" >> \(Helper.quoted(disk.path))/pmset",
         ]
         for (name, body) in fakes {
             let file = tools.appendingPathComponent(name)
@@ -57,7 +58,7 @@ final class HelperTests: XCTestCase {
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
         }
         let command = try Helper(app: app).installCommand()
-            .replacingOccurrences(of: "PATH=", with: "PATH=\(Helper.quoted(tools.path)):")
+            .replacingOccurrences(of: "\nPATH=", with: "\nPATH=\(Helper.quoted(tools.path)):")
             .replacingOccurrences(of: "/Library/", with: "Library/")
         let result = try shell(["-c", "cd \(Helper.quoted(disk.path)) && \(command)"])
         return (result.status, result.out, disk)
@@ -71,6 +72,9 @@ final class HelperTests: XCTestCase {
         let calls = try String(contentsOf: disk.appendingPathComponent("launchctl"), encoding: .utf8)
         XCTAssertTrue(calls.hasSuffix("bootstrap system Library/LaunchDaemons/\(Helper.label).plist\n"), calls)
         XCTAssertTrue(calls.contains("bootout system/\(Helper.label)"), "an older helper is stopped first")
+        let program = try FileManager.default.attributesOfItem(atPath: disk.appendingPathComponent(Helper.program).path)
+        XCTAssertEqual(program[.posixPermissions] as? Int, 0o755, "the app compares it with its own")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: disk.appendingPathComponent("pmset").path), "the switch is the helper's")
     }
 
     func testRefusesAHelperChangedOnTheWay() throws {
@@ -78,6 +82,20 @@ final class HelperTests: XCTestCase {
         XCTAssertNotEqual(status, 0)
         XCTAssertFalse(FileManager.default.fileExists(atPath: disk.appendingPathComponent(Helper.program).path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: disk.appendingPathComponent("launchctl").path), "nothing started")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: disk.appendingPathComponent(Helper.program + ".new").path), "no copy left")
+    }
+
+    func testAnInstallThatFailsLetsThisMacSleep() throws {
+        let (status, _, disk) = try rehearse(failing: "bootstrap")
+        XCTAssertNotEqual(status, 0)
+        XCTAssertEqual(try String(contentsOf: disk.appendingPathComponent("pmset"), encoding: .utf8), "-a disablesleep 0\n")
+    }
+
+    func testAVariableOfTheSessionDoesNotReachPerl() throws {
+        setenv("PERL5OPT", "-Mnothing_of_that_name", 1)
+        defer { unsetenv("PERL5OPT") }
+        let (status, out, _) = try rehearse()
+        XCTAssertEqual(status, 0, out)
     }
 
     func testIsNotInstalledOnAMacThatNeverSawIt() {
