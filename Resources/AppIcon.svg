@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b6ee0"/><stop offset="1" stop-color="#1c2358"/></linearGradient>
+    <linearGradient id="feathers" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3170"/><stop offset="1" stop-color="#141a42"/></linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcff"/><stop offset="1" stop-color="#b4bccd"/></linearGradient>
+    <radialGradient id="iris"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffb21f"/></radialGradient>
+    <clipPath id="card"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#night)"/>
+    <circle cx="512" cy="470" r="330" fill="#ffffff" opacity=".07"/>
+    <g fill="#ffffff"><circle cx="208" cy="250" r="9" opacity=".8"/><circle cx="808" cy="222" r="11" opacity=".9"/><circle cx="858" cy="392" r="7" opacity=".6"/><circle cx="176" cy="430" r="7" opacity=".6"/><circle cx="512" cy="172" r="7" opacity=".6"/></g>
+    <!-- the owl: two tufts, one round body, cut by the closed laptop it stands on -->
+    <path d="M 270 216 C 300 262 330 284 372 292 C 416 274 464 266 512 266 C 560 266 608 274 652 292 C 694 284 724 262 754 216 C 778 300 780 356 772 404 C 790 456 796 520 790 580 C 784 648 760 706 726 742 H 298 C 264 706 240 648 234 580 C 228 520 234 456 252 404 C 244 356 246 300 270 216 Z" fill="url(#feathers)"/>
+    <path d="M 512 604 C 596 604 650 654 658 742 H 366 C 374 654 428 604 512 604 Z" fill="#4a57ad"/>
+    <g fill="#8f9be6"><path d="M 432 668 q 20 26 40 0 z"/><path d="M 492 668 q 20 26 40 0 z"/><path d="M 552 668 q 20 26 40 0 z"/><path d="M 462 704 q 20 26 40 0 z"/><path d="M 522 704 q 20 26 40 0 z"/></g>
+    <!-- wide awake -->
+    <g>
+      <circle cx="394" cy="452" r="126" fill="#f6f1e4"/><circle cx="630" cy="452" r="126" fill="#f6f1e4"/>
+      <circle cx="394" cy="452" r="96" fill="url(#iris)"/><circle cx="630" cy="452" r="96" fill="url(#iris)"/>
+      <circle cx="394" cy="452" r="56" fill="#12163a"/><circle cx="630" cy="452" r="56" fill="#12163a"/>
+      <circle cx="416" cy="428" r="20" fill="#ffffff"/><circle cx="652" cy="428" r="20" fill="#ffffff"/>
+    </g>
+    <path d="M 512 498 C 536 498 552 512 550 530 C 546 556 526 578 512 592 C 498 578 478 556 474 530 C 472 512 488 498 512 498 Z" fill="#ff9f3d"/>
+    <!-- the closed laptop -->
+    <rect x="196" y="742" width="632" height="34" rx="17" fill="url(#lid)"/>
+    <path d="M 172 784 H 852 V 796 A 30 30 0 0 1 822 826 H 202 A 30 30 0 0 1 172 796 Z" fill="url(#lid)"/>
+    <rect x="196" y="776" width="632" height="8" fill="#5f6a86"/>
+    <rect x="452" y="784" width="120" height="12" rx="6" fill="#8791a8"/>
+    <g fill="#ff9f3d"><rect x="404" y="724" width="26" height="40" rx="13"/><rect x="434" y="724" width="26" height="40" rx="13"/><rect x="564" y="724" width="26" height="40" rx="13"/><rect x="594" y="724" width="26" height="40" rx="13"/></g>
+  </g>
+</svg>

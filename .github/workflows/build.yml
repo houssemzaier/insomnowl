@@ -1,0 +1,62 @@
+name: Build and install
+
+# Builds the installer, then installs it for real on two Macs that never saw it. A tag such as v1.0.0 also publishes it.
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag is the app's version
+        if: github.ref_type == 'tag'
+        run: test "v$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)" = "$GITHUB_REF_NAME"
+      - run: swift test
+      - run: scripts/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Insomnowl
+          path: dist/Insomnowl.dmg
+
+  install:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Insomnowl
+      - run: Tests/clean-mac.sh Insomnowl.dmg pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.mac }}
+          path: pictures
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: install
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Insomnowl
+      - run: gh release create "$GITHUB_REF_NAME" Insomnowl.dmg --title "Insomnowl ${GITHUB_REF_NAME#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

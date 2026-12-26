@@ -1,0 +1,96 @@
+#!/bin/bash
+# Installs Insomnowl for real on a Mac that never saw it, the way a person does, and checks that it keeps that Mac awake,
+# that quitting gives sleep back, and that deleting it leaves nothing.
+#   Tests/clean-mac.sh <Insomnowl.dmg> <folder for the pictures>
+# Only for GitHub's throwaway Macs: it lets every administrator request through, where a person types the password.
+set -uo pipefail
+[ "${GITHUB_ACTIONS:-}" = true ] || { echo "This changes the security of the Mac it runs on: GitHub's Macs only."; exit 1; }
+dmg=$1 pictures=$2
+app=/Applications/Insomnowl.app
+helper=io.github.houssemzaier.insomnowl.helper
+mkdir -p "$pictures"
+failures=0
+
+check() { # check <seconds it may take> <what must be true> <command>
+  local start=$SECONDS
+  until eval "$3" > /dev/null 2>&1; do
+    if [ $((SECONDS - start)) -ge "$1" ]; then echo "WRONG  $2"; failures=$((failures + 1)); return 1; fi
+    sleep 0.5
+  done
+  echo "right  $2 ($((SECONDS - start)) s)"
+}
+awake="pmset -g | grep -qE 'SleepDisabled[[:space:]]+1'"
+asleep_allowed="! $awake"
+picture() { screencapture -x "$pictures/$1.png" 2>&1 | head -2; }
+ui() { osascript -e "tell application \"System Events\" to tell process \"Insomnowl\" to $1" 2>&1; }
+menu() { # menu <picture> [<item to click>]: opens the owl's menu, takes a picture, clicks the item or closes the menu
+  (ui 'click menu bar item 1 of menu bar 1' > /dev/null &)
+  sleep 2
+  picture "$1"
+  if [ $# = 2 ]; then ui "click menu item \"$2\" of menu 1 of menu bar item 1 of menu bar 1" > /dev/null
+  else osascript -e 'tell application "System Events" to key code 53'; fi
+  sleep 1
+}
+
+sw_vers | tr '\n' ' '; uname -m
+echo "== the installer"
+hdiutil attach -quiet "$dmg"
+open /Volumes/Insomnowl; sleep 3; picture 1-installer
+check 5 "the app in the installer has an intact signature" "codesign --verify --deep --strict /Volumes/Insomnowl/Insomnowl.app"
+check 1 "this Mac may sleep before" "$asleep_allowed"
+
+echo "== double-click on the owl, then Install"
+sudo security authorizationdb read system.privilege.admin > /tmp/admin-right.plist 2> /dev/null
+sudo security authorizationdb write system.privilege.admin allow 2> /dev/null
+open /Volumes/Insomnowl/Insomnowl.app
+check 10 "its window opens" "ui 'get name of window 1' | grep -q Insomnowl"
+sleep 1; picture 2-install
+ui 'click button "Install" of window 1' > /dev/null
+check 15 "the app is in Applications" "[ -d $app ]"
+check 20 "the copy runs" "pgrep -f ^$app/Contents/MacOS/Insomnowl"
+check 20 "the helper runs, as root" "ps -axo user,command | grep -q '^root .*$helper'"
+check 5 "the Mac stays awake" "$awake"
+sleep 2; picture 3-installed
+ui 'click button "OK" of window 1' > /dev/null
+
+echo "== the owl near the clock"
+menu 4-menu
+menu 5-menu "Keep Working with the Lid Closed"
+check 5 "paused: the Mac may sleep" "$asleep_allowed"
+menu 6-paused "Keep Working with the Lid Closed"
+check 5 "on again: awake" "$awake"
+check 5 "it opens at login" "sudo sfltool dumpbtm | grep -A12 'Name: Insomnowl' | grep -q 'enabled, allowed'"
+
+echo "== quit, crash, restart of the helper"
+killall Insomnowl; check 5 "quit: the Mac may sleep" "$asleep_allowed"
+open $app; check 5 "opened again: awake" "$awake"
+killall -9 Insomnowl; check 15 "killed with the lid open: the Mac may sleep" "$asleep_allowed"
+open $app; check 5 "opened again: awake" "$awake"
+sudo launchctl kickstart -k system/$helper; sleep 2; check 5 "the helper restarts and remembers" "$awake"
+
+echo "== install again over it, as for an update"
+open -n /Volumes/Insomnowl/Insomnowl.app
+check 10 "the installer's window opens" "ui 'get name of window 1' | grep -q Insomnowl"
+sleep 1; ui 'click button "Install" of window 1' > /dev/null
+check 15 "the older one is in the Trash" "ls ~/.Trash | grep -q Insomnowl"
+check 15 "the new one runs" "pgrep -f ^$app/Contents/MacOS/Insomnowl"
+check 10 "and the Mac stays awake" "$awake"
+sleep 1; picture 7-updated
+
+echo "== the log"; cat /var/log/insomnowl.log
+
+echo "== delete it"
+killall Insomnowl; rm -rf $app
+check 90 "the helper removed itself" "[ ! -e /Library/LaunchDaemons/$helper.plist ] && [ ! -e /Library/PrivilegedHelperTools/$helper ]"
+check 5 "nothing runs any more" "! launchctl print system/$helper"
+check 5 "the Mac may sleep" "$asleep_allowed"
+
+echo "== what a person sees when macOS asks for the password"
+sudo security authorizationdb write system.privilege.admin < /tmp/admin-right.plist 2> /dev/null
+open -n /Volumes/Insomnowl/Insomnowl.app; sleep 3
+ui 'click button "Install" of window 1' > /dev/null
+sleep 6; picture 8-password
+check 1 "nothing is installed without it" "[ ! -e /Library/LaunchDaemons/$helper.plist ]"
+
+echo "== $failures wrong"
+exit $((failures > 0))
