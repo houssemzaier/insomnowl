@@ -38,8 +38,12 @@ public final class Request {
     public var state: AppState {
         let pid = self.pid
         guard pid > 0 else { return .off }
-        var running = [CChar](repeating: 0, count: 64)
-        proc_name(pid, &running, UInt32(running.count))
-        return String(cString: running) == appName ? .on : .gone
+        return isRunning(pid, as: appName) ? .on : .gone
     }
+}
+
+/// To ask before any signal: the pid of an app that has just quit is -1, and `kill` takes -1 for everything this user runs.
+public func isRunning(_ pid: pid_t, as name: String) -> Bool {
+    var running = [CChar](repeating: 0, count: 64)
+    return pid > 0 && proc_name(pid, &running, UInt32(running.count)) > 0 && String(cString: running) == name
 }

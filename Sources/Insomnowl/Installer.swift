@@ -16,7 +16,7 @@ enum Installer {
             .filter { $0 != .current }
         // Asked to quit, it would give sleep back, and a closed Mac would fall asleep in the middle of its update. Even
         // `forceTerminate` asks first.
-        older.forEach { kill($0.processIdentifier, SIGKILL) }
+        for pid in older.map(\.processIdentifier) where isRunning(pid, as: "Insomnowl") { kill(pid, SIGKILL) }
         let patience = Date(timeIntervalSinceNow: 5)
         while older.contains(where: { !$0.isTerminated }), Date() < patience { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1)) }
 

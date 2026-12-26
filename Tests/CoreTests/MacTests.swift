@@ -28,6 +28,22 @@ final class MacTests: XCTestCase {
     }
 }
 
+final class IsRunningTests: XCTestCase {
+    func testOnlyARunningProcessOfThatName() {
+        let own = ProcessInfo.processInfo.processName
+        XCTAssertTrue(isRunning(getpid(), as: own))
+        XCTAssertFalse(isRunning(getpid(), as: "Insomnowl"), "the number now belongs to another program")
+    }
+
+    /// `kill` takes 0 and negative numbers for whole groups of programs, and -1 for all of them.
+    func testNeverANumberThatMeansSeveralPrograms() {
+        for pid: pid_t in [0, -1, -getpid()] {
+            XCTAssertFalse(isRunning(pid, as: ProcessInfo.processInfo.processName))
+            XCTAssertFalse(isRunning(pid, as: ""))
+        }
+    }
+}
+
 final class RequestTests: XCTestCase {
     private let channel = "io.github.houssemzaier.insomnowl.test.\(UUID().uuidString)"
     private lazy var ownName = ProcessInfo.processInfo.processName
