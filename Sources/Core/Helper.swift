@@ -32,7 +32,8 @@ public struct Helper {
     }
 
     /// Everything that runs with the administrator's password. The helper is copied first and checked after, where
-    /// nothing but root can touch it any more. If a step fails, no copy stays behind and this Mac may sleep again.
+    /// nothing but root can touch it any more. If a step fails, no copy stays behind, and this Mac may sleep again
+    /// unless the older helper still runs.
     public func installCommand() throws -> String {
         let program = try Data(contentsOf: URL(fileURLWithPath: bundled))
         let hash = SHA256.hash(data: program).map { String(format: "%02x", $0) }.joined()
@@ -40,11 +41,13 @@ public struct Helper {
         return """
         set -e
         PATH=/usr/bin:/bin:/usr/sbin:/sbin
-        trap 'code=$?; rm -f \(Self.program).new; [ $code = 0 ] || pmset -a disablesleep 0; exit $code' EXIT
+        stopped=
+        trap 'code=$?; rm -f \(Self.program).new; [ $code = 0 ] || [ -z "$stopped" ] || pmset -a disablesleep 0; exit $code' EXIT
         install -d -m 1755 -o root -g wheel /Library/PrivilegedHelperTools
         install -m 700 -o root -g wheel \(Self.quoted(bundled)) \(Self.program).new
         echo '\(hash)  \(Self.program).new' | env -i PATH="$PATH" shasum -a 256 -c - > /dev/null
         chmod 755 \(Self.program).new
+        stopped=yes
         for label in \(Self.older) \(Self.label); do
           launchctl bootout system/$label 2> /dev/null || true
           for i in $(seq 50); do launchctl print system/$label > /dev/null 2>&1 || break; sleep 0.2; done

@@ -167,13 +167,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
             on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
         add(t("About Insomnowl", "À propos d’Insomnowl"), #selector(about), to: menu)
-        add(t("Quit Insomnowl", "Quitter Insomnowl"), #selector(NSApplication.terminate), to: menu, target: NSApp, key: "q")
+        add(t("Quit Insomnowl", "Quitter Insomnowl"), #selector(quit), to: menu, key: "q")
     }
 
-    private func add(_ title: String, _ action: Selector, to menu: NSMenu, on: Bool = false, target: AnyObject? = nil,
-                     key: String = "") {
+    private func add(_ title: String, _ action: Selector, to menu: NSMenu, on: Bool = false, key: String = "") {
         let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
-        item.target = target ?? self
+        item.target = self
         item.state = on ? .on : .off
     }
 
@@ -192,6 +191,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
     }
 
     @objc private func about() { show(.done) }
+
+    @objc private func quit() {
+        sessionEnds = false // A logout that was cancelled says nothing about this one.
+        NSApp.terminate(nil)
+    }
 
     @objc private func repair() {
         show(.activate)

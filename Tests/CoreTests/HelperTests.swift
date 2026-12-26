@@ -83,6 +83,7 @@ final class HelperTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: disk.appendingPathComponent(Helper.program).path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: disk.appendingPathComponent("launchctl").path), "nothing started")
         XCTAssertFalse(FileManager.default.fileExists(atPath: disk.appendingPathComponent(Helper.program + ".new").path), "no copy left")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: disk.appendingPathComponent("pmset").path), "the older helper still runs")
     }
 
     func testAnInstallThatFailsLetsThisMacSleep() throws {

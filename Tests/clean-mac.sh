@@ -83,6 +83,10 @@ sudo launchctl kickstart -k system/$helper; sleep 2; check 5 "the helper restart
 echo "== the helper is stopped for good, as when it is switched off in System Settings"
 sudo launchctl bootout system/$helper
 check 5 "the Mac may sleep" "$asleep_allowed"
+for delay in 0 0.02 0.05 0.1 0.2; do # stopped again while it turns the switch on
+  sudo launchctl bootstrap system /Library/LaunchDaemons/$helper.plist; sleep $delay; sudo launchctl bootout system/$helper
+done
+sleep 1; check 1 "started and stopped at once, five times: the Mac may sleep" "$asleep_allowed"
 menu 8-repair "Repair…"
 check 20 "repaired from the menu: awake" "$awake"
 press

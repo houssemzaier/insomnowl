@@ -41,6 +41,8 @@ public struct Rules {
     public static let longestOffline: TimeInterval = 5 * 60
 
     private var lastOnline: TimeInterval?
+    /// False at first: a new helper takes over a Mac that works, even when the older one has just given the switch back.
+    private var allowedSleep = false
 
     public init() {}
 
@@ -48,7 +50,12 @@ public struct Rules {
     public mutating func reasonToSleep(_ mac: Reading, uptime: TimeInterval) -> Reason? {
         let online = mac.onCharger || mac.online ? uptime : lastOnline ?? uptime
         lastOnline = online
+        let reason = reason(mac, offline: uptime - online)
+        allowedSleep = reason != nil
+        return reason
+    }
 
+    private func reason(_ mac: Reading, offline: TimeInterval) -> Reason? {
         switch mac.app {
         case .on: break
         case .off: return .off
@@ -58,8 +65,8 @@ public struct Rules {
         // The switch refuses macOS's own emergency sleep too, so heat has to give it back.
         if mac.heat >= (mac.onCharger ? 3 : 2) { return .heat }
         if mac.onCharger { return nil }
-        if mac.lidClosed, !mac.sleepDisabled { return .asleep }
-        if uptime - online >= Self.longestOffline { return .offline }
+        if mac.lidClosed, !mac.sleepDisabled, allowedSleep { return .asleep }
+        if offline >= Self.longestOffline { return .offline }
         return mac.charge <= Self.lowestCharge ? .battery(mac.charge) : nil
     }
 }
@@ -72,6 +79,8 @@ public enum Step: Equatable {
 public struct Switch {
     /// True at first: a helper that was killed may have left the switch on.
     public private(set) var ours = true
+    /// The kernel follows `pmset` a moment later: just after `keepAwake` it may still say that sleep is allowed.
+    private var turningOn = false
     /// `timeAsleep` when the closed lid was refused its sleep, until that sleep comes.
     private var due: TimeInterval?
 
@@ -81,15 +90,19 @@ public struct Switch {
         if reason == nil {
             ours = true
             due = nil
-            return mac.sleepDisabled ? [] : [.keepAwake]
+            turningOn = !mac.sleepDisabled
+            return turningOn ? [.keepAwake] : []
         }
-        if !mac.sleepDisabled { ours = false }
+        if !mac.sleepDisabled, !turningOn { ours = false }
+        turningOn = false
         guard ours || !mac.sleepDisabled else { return [] }
         // Giving the switch back does not close a lid again: ask for the sleep that the closed lid was refused. The kernel
         // may say no, for a moment after the switch at least, so ask until this Mac has slept.
         if ours { due = mac.timeAsleep }
         if let before = due, !mac.lidClosed || mac.timeAsleep > before + 1 { due = nil }
-        return (ours ? [.allowSleep] : []) + (isSleepDue && mac.lidCausesSleep ? [.sleepNow] : [])
+        // Without the charger every closed lid means sleep, and the kernel's answer may still be the one of the desk.
+        let lidCausesSleep = mac.lidCausesSleep || !mac.onCharger
+        return (ours ? [.allowSleep] : []) + (isSleepDue && lidCausesSleep ? [.sleepNow] : [])
     }
 
     public var isSleepDue: Bool { due != nil }

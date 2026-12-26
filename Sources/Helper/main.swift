@@ -58,7 +58,7 @@ func removeItself() {
 /// launchd stops the helper when it is replaced, switched off in System Settings, or when the Mac shuts down. macOS keeps
 /// the switch even through a restart, so without this the Mac could never sleep again.
 func end() {
-    if control.ours, Mac.read(app: .off).sleepDisabled {
+    if control.ours {
         say("may sleep: the helper was stopped")
         run("/usr/bin/pmset", "-a", "disablesleep", "0")
     }
@@ -72,6 +72,7 @@ signal(SIGTERM, SIG_IGN)
 let termination = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
 termination.setEventHandler { end() }
 termination.resume()
-tick()
+// Not a plain `tick()`: until `dispatchMain`, waiting for `pmset` would let the signal in halfway.
+timer.schedule(deadline: .now())
 timer.resume()
 dispatchMain()

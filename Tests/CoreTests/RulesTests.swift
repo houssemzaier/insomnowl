@@ -74,9 +74,25 @@ final class RulesTests: XCTestCase {
     }
 
     func testOnceAsleepOnBatteryOnlyTheLidOrTheChargerWakesIt() {
-        XCTAssertEqual(reason(bag { $0.sleepDisabled = false }), .asleep)
-        XCTAssertNil(reason(bag { $0.sleepDisabled = false; $0.lidClosed = false }))
-        XCTAssertNil(reason(bag { $0.sleepDisabled = false; $0.onCharger = true }))
+        var asleep = Rules()
+        XCTAssertEqual(asleep.reasonToSleep(bag { $0.online = false; $0.charge = 30 }, uptime: 0), .battery(30))
+        XCTAssertEqual(asleep.reasonToSleep(bag { $0.sleepDisabled = false }, uptime: 10), .asleep, "a known network on the way")
+        XCTAssertEqual(asleep.reasonToSleep(bag { $0.sleepDisabled = false }, uptime: 20), .asleep)
+        var opened = asleep, charged = asleep
+        XCTAssertNil(opened.reasonToSleep(bag { $0.sleepDisabled = false; $0.lidClosed = false }, uptime: 30))
+        XCTAssertNil(charged.reasonToSleep(bag { $0.sleepDisabled = false; $0.onCharger = true }, uptime: 30))
+    }
+
+    /// The older helper has just given the switch back, under the closed lid.
+    func testANewHelperGoesOnWithTheWork() {
+        var rules = Rules(), control = Switch()
+        let updated = bag { $0.sleepDisabled = false }
+        let reason = rules.reasonToSleep(updated, uptime: 0)
+        XCTAssertNil(reason)
+        XCTAssertEqual(control.steps(updated, reason), [.keepAwake])
+        XCTAssertNil(rules.reasonToSleep(updated, uptime: 0.1), "the kernel has not followed yet")
+        XCTAssertNil(rules.reasonToSleep(bag(), uptime: 10))
+        XCTAssertEqual(rules.reasonToSleep(bag { $0.charge = 30 }, uptime: 20), .battery(30), "the limits still hold")
     }
 
     func testPausedOrQuit() {
@@ -133,6 +149,20 @@ final class SwitchTests: XCTestCase {
         XCTAssertEqual(control.steps(desk, .off), [.allowSleep])
         desk.sleepDisabled = false
         XCTAssertEqual(control.steps(desk, .off), [])
+        desk.onCharger = false
+        XCTAssertEqual(control.steps(desk, .off), [.sleepNow], "taken away from the desk, whatever the kernel still says")
+    }
+
+    func testPausedBeforeTheKernelHasFollowed() {
+        var control = Switch()
+        XCTAssertEqual(control.steps(mac(disabled: false), .off), [])
+        XCTAssertEqual(control.steps(mac(disabled: false), nil), [.keepAwake])
+        XCTAssertEqual(control.steps(mac(disabled: false), .off), [.allowSleep], "it is about to turn on")
+        XCTAssertTrue(control.ours)
+        var late = control
+        XCTAssertEqual(late.steps(mac(disabled: true), .off), [.allowSleep], "it did")
+        XCTAssertEqual(control.steps(mac(disabled: false), .off), [])
+        XCTAssertFalse(control.ours)
     }
 
     func testAskedToSleepThenOnAgain() {
